@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8" />
+    <title>KROPEK</title>
+    <style>
+        body {
+            background: linear-gradient(#181818 60%, #323232);
+            color: #fff;
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            user-select: none;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        h1 {
+            margin: 0 0 20px 0;
+            letter-spacing: 2px;
+            user-select: none;
+        }
+        #info-bar {
+            width: 80vw;
+            max-width: 900px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        #score, #level, #lives {
+            display: inline-block;
+            margin: 0 18px;
+            font-size: 22px;
+            letter-spacing: 1px;
+            user-select: none;
+        }
+        #pause-btn, #restart-btn {
+            background: #0284c7;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 18px;
+            padding: 8px 20px;
+            cursor: pointer;
+            box-shadow: 0 3px 8px #0004;
+            margin-left: 10px;
+            vertical-align: middle;
+            user-select: none;
+        }
+        #pause-btn:hover, #restart-btn:hover {
+            background: #0590e8;
+        }
+        #game {
+            position: relative;
+            width: 80vw;
+            max-width: 900px;
+            height: 70vh;
+            background: #292929;
+            border-radius: 18px;
+            box-shadow: 0 6px 28px #111;
+            overflow: hidden;
+            user-select: none;
+        }
+        .enemy, .powerup {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.8);
+            cursor: pointer;
+            user-select: none;
+        }
+        .enemy {
+            border: 2px solid #fff7;
+            animation: spin 1.2s linear infinite;
+        }
+        .powerup {
+            background: radial-gradient(circle, #2efc28 70%, #16b91c 100%);
+            border: 2px solid #dfffd7;
+            box-shadow: 0 0 15px #2efc2880;
+            animation: pulse 1.5s ease-in-out infinite alternate;
+            transition: transform 0.2s ease;
+        }
+        .powerup:hover {
+            transform: scale(1.2);
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg);}
+            100% { transform: rotate(360deg);}
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 15px #2efc2880; }
+            100% { box-shadow: 0 0 30px #2efc28ff; }
+        }
+        #game-over {
+            display: none;
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #222e;
+            color: #fff;
+            padding: 36px 58px;
+            border-radius: 14px;
+            box-shadow: 0 0 18px #000b;
+            z-index: 10;
+            text-align: center;
+            user-select: none;
+        }
+        #leaderboard {
+            width: 300px;
+            background: #222;
+            border-radius: 10px;
+            padding: 10px 20px;
+            box-shadow: 0 0 10px #0009;
+            overflow-y: auto;
+            user-select: none;
+        }
+        #leaderboard h3 {
+            margin-top: 0;
+            border-bottom: 1px solid #444;
+            padding-bottom: 6px;
+            user-select: none;
+        }
+        #leaderboard ol {
+            padding-left: 20px;
+            margin: 0;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        #leaderboard li {
+            margin: 6px 0;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+        }
+        #save-name-container {
+            margin-top: 20px;
+            text-align: center;
+            user-select: none;
+        }
+        #player-name {
+            padding: 6px 10px;
+            font-size: 16px;
+            border-radius: 6px;
+            border: none;
+            outline: none;
+            width: 150px;
+            margin-right: 10px;
+        }
+        #save-score-btn {
+            background: #28a745;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            padding: 7px 18px;
+            cursor: pointer;
+            box-shadow: 0 3px 8px #0004;
+            user-select: none;
+        }
+        #save-score-btn:disabled {
+            background: #5cbf7e90;
+            cursor: not-allowed;
+        }
+        #save-score-msg {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #0f0;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="main-container">
+        <h1>⚡ KROPEK</h1>
+        <div id="info-bar">
+            <span id="score">Punkty: 0</span>
+            <span id="level">Poziom: 1</span>
+            <span id="lives">Życia: 3</span>
+            <button id="pause-btn">Pauza</button>
+            <button id="restart-btn">Restart</button>
+        </div>
+        <div id="game">
+            <div id="game-over">
+                <h2>Koniec gry!</h2>
+                <p id="final-score"></p>
+                <div id="save-name-container" style="display:none;">
+                    <input id="player-name" type="text" placeholder="Wpisz swoje imię" maxlength="15" />
+                    <button id="save-score-btn" disabled>Zapisz wynik</button>
+                    <div id="save-score-msg"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="leaderboard">
+        <h3>Ranking najlepszych wyników</h3>
+        <ol id="leaderboard-list"></ol>
+    </div>
+    <audio id="score-sound" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg" preload="auto"></audio>
+    <audio id="powerup-sound" src="https://actions.google.com/sounds/v1/cartoon/metal_thunk.ogg" preload="auto"></audio>
+    <audio id="life-lost-sound" src="https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg" preload="auto"></audio>
+    <audio id="game-over-sound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg" preload="auto"></audio>
+    <script>
+        const game = document.getElementById("game");
+        const scoreDisplay = document.getElementById("score");
+        const levelDisplay = document.getElementById("level");
+        const livesDisplay = document.getElementById("lives");
+        const gameOverScreen = document.getElementById("game-over");
+        const finalScoreDisplay = document.getElementById("final-score");
+        const pauseBtn = document.getElementById("pause-btn");
+        const restartBtn = document.getElementById("restart-btn");
+
+        const scoreSound = document.getElementById("score-sound");
+        const powerupSound = document.getElementById("powerup-sound");
+        const lifeLostSound = document.getElementById("life-lost-sound");
+        const gameOverSound = document.getElementById("game-over-sound");
+
+        const leaderboardList = document.getElementById("leaderboard-list");
+        const saveNameContainer = document.getElementById("save-name-container");
+        const playerNameInput = document.getElementById("player-name");
+        const saveScoreBtn = document.getElementById("save-score-btn");
+        const saveScoreMsg = document.getElementById("save-score-msg");
+
+        let score, level, lives, enemyIntervalId, levelIntervalId, powerupIntervalId, spawnSpeed, enemySpeed;
+        let playing = false;
+        let paused = false;
+        let enemies = [];
+        let powerups = [];
+        let powerupActive = false;
+        let powerupDuration = 5000;
+
+        // Generate random bright color for enemies
+        function getRandomColor() {
+            // HSL with bright saturation and medium lightness
+            const h = Math.floor(Math.random() * 360);
+            const s = 80 + Math.floor(Math.random() * 20);
+            const l = 50 + Math.floor(Math.random() * 20);
+            return `hsl(${h},${s}%,${l}%)`;
+        }
+
+        // Leaderboard (max 10 scores) in localStorage [{name, score, date}]
+        function loadLeaderboard() {
+            let lb = localStorage.getItem('leaderboard');
+            return lb ? JSON.parse(lb) : [];
+        }
+        function saveLeaderboard(lb) {
+            localStorage.setItem('leaderboard', JSON.stringify(lb));
+        }
+        function updateLeaderboard(newScore, name = null) {
+            let lb = loadLeaderboard();
+            if(name) {
+                lb.push({name: name.trim().substring(0,15) || "Anonim", score: newScore, date: new Date().toISOString()});
+                lb.sort((a,b) => b.score - a.score);
+                if(lb.length > 10) lb = lb.slice(0,10);
+                saveLeaderboard(lb);
+            }
+            renderLeaderboard(lb);
+        }
+        function renderLeaderboard(lb) {
+            leaderboardList.innerHTML = '';
+            lb.forEach((entry, idx) => {
+                const li = document.createElement('li');
+                let date = new Date(entry.date).toLocaleDateString();
+                li.textContent = `${idx + 1}. ${entry.name}: ${entry.score} pkt`;
+                const dateSpan = document.createElement('span');
+                dateSpan.style.fontSize = "10px";
+                dateSpan.style.opacity = "0.6";
+                dateSpan.textContent = date;
+                li.appendChild(dateSpan);
+                leaderboardList.appendChild(li);
+            });
+        }
+
+        function startGame() {
+            score = 0;
+            level = 1;
+            lives = 3;
+            spawnSpeed = 1100;
+            enemySpeed = 2.5;
+            playing = true;
+            paused = false;
+            powerupActive = false;
+            clearInterval(enemyIntervalId);
+            clearInterval(levelIntervalId);
+            clearInterval(powerupIntervalId);
+            clearEnemies();
+            clearPowerups();
+            updateDisplays();
+            gameOverScreen.style.display = 'none';
+            saveNameContainer.style.display = 'none';
+            playerNameInput.value = '';
+            saveScoreBtn.disabled = true;
+            saveScoreMsg.textContent = '';
+            pauseBtn.textContent = "Pauza";
+
+            enemyIntervalId = setInterval(() => { if(!paused) spawnEnemy(); }, spawnSpeed);
+            levelIntervalId = setInterval(() => { if(!paused) nextLevel(); }, 8000);
+            powerupIntervalId = setInterval(() => { if(!paused) spawnPowerup(); }, 14000);
+
+            renderLeaderboard(loadLeaderboard());
+        }
+
+        function updateDisplays() {
+            scoreDisplay.textContent = "Punkty: " + score;
+            levelDisplay.textContent = "Poziom: " + level;
+            livesDisplay.textContent = "Życia: " + lives;
+        }
+
+        function nextLevel() {
+            level++;
+            if (spawnSpeed > 350) spawnSpeed -= 110;
+            enemySpeed += 0.7;
+            clearInterval(enemyIntervalId);
+            enemyIntervalId = setInterval(() => { if(!paused) spawnEnemy(); }, spawnSpeed);
+            levelDisplay.textContent = "Poziom: " + level;
+        }
+
+        function spawnEnemy() {
+            const enemy = document.createElement("div");
+            enemy.classList.add("enemy");
+            enemy.style.background = getRandomColor();
+            const gameRect = game.getBoundingClientRect();
+            let left = Math.random() * (gameRect.width - 52);
+            enemy.style.left = left + "px";
+            enemy.style.top = "-50px";
+
+            game.appendChild(enemy);
+            enemies.push(enemy);
+
+            let pos = -50;
+            const speed = enemySpeed + Math.random()*1.6;
+
+            enemy.fallInterval = setInterval(() => {
+                if (!playing || paused) return;
+                if (powerupActive) return;
+
+                pos += speed;
+                enemy.style.top = pos + "px";
+
+                if (pos > gameRect.height) {
+                    enemy.remove();
+                    clearInterval(enemy.fallInterval);
+                    enemies = enemies.filter(e => e !== enemy);
+                    loseLife();
+                }
+            }, 16);
+
+            enemy.addEventListener("click", () => {
+                if (!playing || paused) return;
+                score++;
+                scoreSound.currentTime = 0;
+                scoreSound.play();
+                enemy.remove();
+                clearInterval(enemy.fallInterval);
+                enemies = enemies.filter(e => e !== enemy);
+                updateDisplays();
+            });
+        }
+
+        function spawnPowerup() {
+            if (!playing) return;
+            if (powerupActive) return;
+
+            const powerup = document.createElement("div");
+            powerup.classList.add("powerup");
+            const gameRect = game.getBoundingClientRect();
+            let left = Math.random() * (gameRect.width - 52);
+            powerup.style.left = left + "px";
+            powerup.style.top = "-50px";
+
+            game.appendChild(powerup);
+            powerups.push(powerup);
+
+            let pos = -50;
+            const speed = 1.8;
+
+            powerup.fallInterval = setInterval(() => {
+                if (!playing || paused) return;
+
+                pos += speed;
+                powerup.style.top = pos + "px";
+
+                if(pos > gameRect.height) {
+                    powerup.remove();
+                    clearInterval(powerup.fallInterval);
+                    powerups = powerups.filter(p => p !== powerup);
+                }
+            }, 16);
+
+            powerup.addEventListener("click", () => {
+                if (!playing || paused) return;
+                powerupSound.currentTime = 0;
+                powerupSound.play();
+                activatePowerup();
+                powerup.remove();
+                clearInterval(powerup.fallInterval);
+                powerups = powerups.filter(p => p !== powerup);
+            });
+        }
+
+        function activatePowerup() {
+            powerupActive = true;
+            pauseBtn.disabled = true;
+            enemies.forEach(enemy => clearInterval(enemy.fallInterval));
+
+            enemies.forEach(enemy => {
+                let pos = parseFloat(enemy.style.top);
+                enemy.fallInterval = setInterval(() => {
+                    if (!playing || paused) return;
+                    pos += 0.2;
+                    enemy.style.top = pos + "px";
+                    const gameRect = game.getBoundingClientRect();
+                    if (pos > gameRect.height) {
+                        enemy.remove();
+                        clearInterval(enemy.fallInterval);
+                        enemies = enemies.filter(e => e !== enemy);
+                        loseLife();
+                    }
+                }, 16);
+            });
+
+            setTimeout(() => {
+                powerupActive = false;
+                pauseBtn.disabled = false;
+                enemies.forEach(enemy => clearInterval(enemy.fallInterval));
+                enemies.forEach(enemy => {
+                    let pos = parseFloat(enemy.style.top);
+                    const speed = enemySpeed + Math.random()*1.6;
+                    enemy.fallInterval = setInterval(() => {
+                        if (!playing || paused) return;
+                        pos += speed;
+                        enemy.style.top = pos + "px";
+                        const gameRect = game.getBoundingClientRect();
+                        if (pos > gameRect.height) {
+                            enemy.remove();
+                            clearInterval(enemy.fallInterval);
+                            enemies = enemies.filter(e => e !== enemy);
+                            loseLife();
+                        }
+                    }, 16);
+                });
+            }, powerupDuration);
+        }
+
+        function loseLife() {
+            lives--;
+            lifeLostSound.currentTime = 0;
+            lifeLostSound.play();
+            updateDisplays();
+            if (lives <= 0) endGame();
+        }
+
+        function endGame() {
+            playing = false;
+            clearInterval(enemyIntervalId);
+            clearInterval(levelIntervalId);
+            clearInterval(powerupIntervalId);
+            enemies.forEach(enemy => clearInterval(enemy.fallInterval));
+            powerups.forEach(powerup => clearInterval(powerup.fallInterval));
+            gameOverSound.currentTime = 0;
+            gameOverSound.play();
+            gameOverScreen.style.display = 'block';
+            finalScoreDisplay.textContent = "Twój wynik: " + score;
+            saveNameContainer.style.display = 'block';
+            clearEnemies();
+            clearPowerups();
+        }
+
+        function clearEnemies() {
+            enemies.forEach(e => {
+                clearInterval(e.fallInterval);
+                e.remove();
+            });
+            enemies = [];
+        }
+
+        function clearPowerups() {
+            powerups.forEach(p => {
+                clearInterval(p.fallInterval);
+                p.remove();
+            });
+            powerups = [];
+        }
+
+        saveScoreBtn.onclick = () => {
+            const name = playerNameInput.value.trim();
+            if(name.length < 1) return;
+            updateLeaderboard(score, name);
+            saveScoreMsg.textContent = "Wynik zapisany! Dziękujemy!";
+            saveScoreBtn.disabled = true;
+            playerNameInput.disabled = true;
+        };
+
+        playerNameInput.addEventListener('input', () => {
+            saveScoreBtn.disabled = playerNameInput.value.trim().length === 0;
+            saveScoreMsg.textContent = '';
+        });
+
+        pauseBtn.onclick = () => {
+            if (!playing) return;
+            paused = !paused;
+            pauseBtn.textContent = paused ? "Wznów" : "Pauza";
+        };
+
+        restartBtn.onclick = () => {
+            startGame();
+        };
+
+        window.onload = () => {
+            renderLeaderboard(loadLeaderboard());
+            startGame();
+        };
+    </script>
+</body>
+</html>
